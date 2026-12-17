@@ -171,3 +171,5 @@ class ThreadingServer(http.server.ThreadingHTTPServer):
 if __name__ == "__main__":
     print(f"{NAME} listening on :{PORT} (api at {API_URL})", flush=True)
     ThreadingServer(("0.0.0.0", PORT), Handler).serve_forever()
+
+# B600 proof: a web-only change, so the redeploy rebuilds web and must leave cache untouched (2026-12-17T15:18:14Z).
