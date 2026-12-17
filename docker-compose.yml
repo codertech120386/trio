@@ -36,9 +36,6 @@ services:
       SERVICE_NAME: web
       PORT: "8080"
       API_URL: "http://api:9090" # the compose service name; Fleet aliases it inside the group network
-    depends_on:
-      api:
-        condition: service_healthy # compose `service_healthy` -> Fleet's deps_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
       interval: 5s
@@ -49,38 +46,6 @@ services:
         limits:
           memory: 256M # -> micro tier
 
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile.api
-    environment:
-      SERVICE_NAME: api
-      PORT: "9090"
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/healthz"]
-      interval: 5s
-      timeout: 3s
-      retries: 2
-    deploy:
-      resources:
-        limits:
-          memory: 256M
-
-  # No ports, no healthcheck. Both omissions are deliberate: Fleet only probes over HTTP, so a
-  # portless service can never have one, and drift-home consequently treats it as ineligible for
-  # migration. A trio without a portless member is not a realistic compose group.
-  worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.worker
-    environment:
-      SERVICE_NAME: worker
-      TICK_INTERVAL_S: "5"
-      WORKER_HOLD_MB: "0" # raise to pull the group's memory average up
-    deploy:
-      resources:
-        limits:
-          memory: 256M
 
   # B600 proof (branch b600-proof only): an `image:` service that is never built. B600 made a compose
   # redeploy keep such a service running when it is unchanged; web's /call/cache reports its run_id.
