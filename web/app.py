@@ -114,6 +114,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "caller": _identity(),
                 })
 
+        # B600 proof (branch b600-proof only): ask the `cache` sibling (redis, an `image:` service) who
+        # it is. redis's run_id changes on every process start, so the same run_id before and after a
+        # redeploy means the redeploy did not restart it.
+        if path == "/call/cache":
+            try:
+                with socket.create_connection(("cache", 6379), timeout=5) as c:
+                    c.sendall(b"INFO server\r\n")
+                    buf = b""
+                    while b"uptime_in_seconds" not in buf or not buf.endswith(b"\r\n"):
+                        chunk = c.recv(65536)
+                        if not chunk:
+                            break
+                        buf += chunk
+                info = dict(l.split(":", 1) for l in buf.decode().splitlines() if ":" in l)
+                return self._send(200, {"ok": True, "run_id": info.get("run_id", ""),
+                                        "uptime_s": int(info.get("uptime_in_seconds", "-1")),
+                                        "redis_version": info.get("redis_version", "")})
+            except (OSError, ValueError) as e:
+                return self._send(502, {"ok": False, "error": str(e)})
+
         if path == "/mem":
             mb = max(0, min(int(args.get("mb", "64")), 4096))
             block = bytearray(mb * 1024 * 1024)

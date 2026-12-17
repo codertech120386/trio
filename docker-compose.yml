@@ -81,3 +81,12 @@ services:
       resources:
         limits:
           memory: 256M
+
+  # B600 proof (branch b600-proof only): an `image:` service that is never built. B600 made a compose
+  # redeploy keep such a service running when it is unchanged; web's /call/cache reports its run_id.
+  cache:
+    image: redis:7-alpine
+    deploy:
+      resources:
+        limits:
+          memory: 64M
